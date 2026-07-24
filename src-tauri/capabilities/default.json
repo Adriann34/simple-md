@@ -1,0 +1,23 @@
+{
+  "identifier": "default",
+  "description": "Default capabilities",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "fs:allow-read-text-file",
+    "fs:allow-write-text-file",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        "$HOME/**",
+        "$DOCUMENTS/**",
+        "$DESKTOP/**",
+        "$DOWNLOAD/**",
+        "$APPDATA/**",
+        "$LOCALAPPDATA/**"
+      ]
+    }
+  ]
+}

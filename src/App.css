@@ -1,0 +1,317 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.app {
+  --app-bg: linear-gradient(180deg, #f8f8fa 0%, #f1f1f4 100%);
+  --text: #1d1d1f;
+  --muted: #707076;
+  --toolbar-bg: rgba(246, 246, 248, 0.86);
+  --toolbar-border: rgba(0, 0, 0, 0.1);
+  --toolbar-inset: rgba(255, 255, 255, 0.7);
+  --group-bg: rgba(255, 255, 255, 0.74);
+  --group-border: rgba(0, 0, 0, 0.08);
+  --group-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 0 rgba(255, 255, 255, 0.85) inset;
+  --button-text: #2f3033;
+  --button-hover: rgba(0, 0, 0, 0.06);
+  --button-active-bg: #ffffff;
+  --button-active-text: #111214;
+  --button-active-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  --panel-bg: rgba(255, 255, 255, 0.92);
+  --panel-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --editor-text: #202124;
+  --placeholder: #9a9aa0;
+  --heading: #151517;
+  --paragraph: #2e2f32;
+  --code-bg: #f1f1f3;
+  --quote-border: #d0d0d4;
+  --quote-text: #66676c;
+  --link: #0066cc;
+  --error: #c4362e;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--app-bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+}
+
+.app[data-theme='dark'] {
+  --app-bg: linear-gradient(180deg, #1d1d20 0%, #111113 100%);
+  --text: #f5f5f7;
+  --muted: #a4a4aa;
+  --toolbar-bg: rgba(33, 33, 36, 0.84);
+  --toolbar-border: rgba(255, 255, 255, 0.08);
+  --toolbar-inset: rgba(255, 255, 255, 0.08);
+  --group-bg: rgba(255, 255, 255, 0.08);
+  --group-border: rgba(255, 255, 255, 0.08);
+  --group-shadow: 0 1px 3px rgba(0, 0, 0, 0.28), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  --button-text: #e8e8ec;
+  --button-hover: rgba(255, 255, 255, 0.1);
+  --button-active-bg: rgba(255, 255, 255, 0.18);
+  --button-active-text: #ffffff;
+  --button-active-shadow: 0 1px 5px rgba(0, 0, 0, 0.32);
+  --panel-bg: rgba(36, 36, 39, 0.92);
+  --panel-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
+  --editor-text: #f1f1f4;
+  --placeholder: #76767d;
+  --heading: #ffffff;
+  --paragraph: #e1e1e5;
+  --code-bg: rgba(255, 255, 255, 0.08);
+  --quote-border: #55555d;
+  --quote-text: #b8b8bf;
+  --link: #8ab4ff;
+  --error: #ff6961;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 14px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-border);
+  box-shadow: 0 1px 0 var(--toolbar-inset) inset;
+  flex-wrap: wrap;
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: var(--group-bg);
+  border: 1px solid var(--group-border);
+  border-radius: 11px;
+  box-shadow: var(--group-shadow);
+}
+
+.toolbar button {
+  height: 30px;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  color: var(--button-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.toolbar button:hover {
+  background: var(--button-hover);
+}
+
+.toolbar button:active {
+  transform: translateY(1px);
+}
+
+.toolbar button:focus-visible {
+  outline: 2px solid rgba(0, 122, 255, 0.42);
+  outline-offset: 2px;
+}
+
+.toolbar button.active {
+  background: var(--button-active-bg);
+  color: var(--button-active-text);
+  box-shadow: var(--button-active-shadow);
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  padding: 0;
+}
+
+.icon-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.segmented-control {
+  margin-inline: auto;
+}
+
+.segmented-control button {
+  min-width: 68px;
+  padding: 0 13px;
+}
+
+.file-actions {
+  margin-left: auto;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  gap: 1px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.editor {
+  flex: 1;
+  padding: 24px;
+  border: none;
+  border-radius: 14px;
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+  color: var(--editor-text);
+  resize: none;
+  font-family: 'SF Mono', Menlo, Monaco, 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 1.7;
+  outline: none;
+  min-width: 0;
+}
+
+.editor::placeholder {
+  color: var(--placeholder);
+}
+
+.preview {
+  flex: 1;
+  padding: 24px 28px;
+  overflow-y: auto;
+  border-left: none;
+  border-radius: 14px;
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+  min-width: 0;
+}
+
+.preview h1,
+.preview h2,
+.preview h3,
+.preview h4,
+.preview h5,
+.preview h6 {
+  margin: 16px 0 8px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--heading);
+}
+
+.preview p {
+  margin: 8px 0;
+  color: var(--paragraph);
+  line-height: 1.7;
+}
+
+.preview code {
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'SF Mono', Menlo, Monaco, 'Courier New', monospace;
+  font-size: 13px;
+}
+
+.preview pre {
+  background: var(--code-bg);
+  padding: 14px;
+  border-radius: 10px;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+
+.preview pre code {
+  background: none;
+  padding: 0;
+  font-size: 13px;
+}
+
+.preview blockquote {
+  border-left: 3px solid var(--quote-border);
+  padding-left: 16px;
+  color: var(--quote-text);
+  margin: 12px 0;
+}
+
+.preview ul,
+.preview ol {
+  margin: 8px 0;
+  padding-left: 24px;
+}
+
+.preview li {
+  margin: 2px 0;
+}
+
+.preview a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+.preview a:hover {
+  text-decoration: underline;
+}
+
+.preview img {
+  max-width: 100%;
+}
+
+.statusbar {
+  min-height: 28px;
+  padding: 6px 14px;
+  background: var(--toolbar-bg);
+  border-top: 1px solid var(--toolbar-border);
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusbar .error {
+  color: var(--error);
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    justify-content: center;
+  }
+
+  .segmented-control,
+  .file-actions {
+    margin-inline: 0;
+  }
+
+  .workspace {
+    padding: 8px;
+  }
+
+  .editor,
+  .preview {
+    padding: 18px;
+  }
+}

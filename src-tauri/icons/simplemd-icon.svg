@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="96" y1="54" x2="416" y2="458" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f8f8fa"/>
+      <stop offset="0.55" stop-color="#dfe0e4"/>
+      <stop offset="1" stop-color="#b8bac1"/>
+    </linearGradient>
+    <linearGradient id="sheet" x1="165" y1="122" x2="347" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f1f1f4"/>
+    </linearGradient>
+    <filter id="shadow" x="70" y="64" width="372" height="394" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000000" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect x="32" y="32" width="448" height="448" rx="104" fill="url(#bg)"/>
+  <path d="M32 256h448v120c0 57.4-46.6 104-104 104H136C78.6 480 32 433.4 32 376V256Z" fill="#000000" opacity="0.06"/>
+  <g filter="url(#shadow)">
+    <path d="M154 104h152l70 70v220c0 13.3-10.7 24-24 24H154c-13.3 0-24-10.7-24-24V128c0-13.3 10.7-24 24-24Z" fill="url(#sheet)"/>
+    <path d="M306 104v50c0 11 9 20 20 20h50" fill="#d9dade"/>
+  </g>
+  <path d="M184 222v84" fill="none" stroke="#1f2023" stroke-width="24" stroke-linecap="round"/>
+  <path d="m184 222 42 58 42-58" fill="none" stroke="#1f2023" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M328 222v84" fill="none" stroke="#1f2023" stroke-width="24" stroke-linecap="round"/>
+  <path d="m296 274 32 32 32-32" fill="none" stroke="#1f2023" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M184 348h144" fill="none" stroke="#1f2023" stroke-width="18" stroke-linecap="round" opacity="0.28"/>
+</svg>
