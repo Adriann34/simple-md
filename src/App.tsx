@@ -1,12 +1,15 @@
 import { useState, useRef, useEffect } from 'react';
-import { open, save } from '@tauri-apps/plugin-dialog';
+import { open, save, confirm } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { listen } from '@tauri-apps/api/event';
 import Markdown from 'react-markdown';
 import './App.css';
 
 type ViewMode = 'edit' | 'preview' | 'split';
 type ThemeMode = 'light' | 'dark';
+const AUTOSAVE_DELAY = 5 * 60 * 1000;
 
 const icons = {
   bold: (
@@ -106,6 +109,7 @@ const icons = {
 
 function App() {
   const [content, setContent] = useState('');
+  const [savedContent, setSavedContent] = useState('');
   const [filePath, setFilePath] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('edit');
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
@@ -113,20 +117,119 @@ function App() {
     return storedTheme === 'dark' ? 'dark' : 'light';
   });
   const [error, setError] = useState<string | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState('');
+  const [replaceQuery, setReplaceQuery] = useState('');
+  const [currentMatch, setCurrentMatch] = useState(0);
+  const [selectedText, setSelectedText] = useState('');
+  const [zoom, setZoom] = useState(100);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const cursorPosRef = useRef<number | null>(null);
+  const findInputRef = useRef<HTMLInputElement>(null);
+  const selectionRef = useRef<{ start: number; end: number } | null>(null);
+  const dirtyRef = useRef(false);
+  const allowingCloseRef = useRef(false);
+  const dirty = content !== savedContent;
+  dirtyRef.current = dirty;
+
+  const loadFile = async (path: string) => {
+    try {
+      await invoke('allow_file_path', { path });
+      const text = await readTextFile(path);
+      setContent(text);
+      setSavedContent(text);
+      setFilePath(path);
+      setLastSavedAt(new Date());
+      setSelectedText('');
+      setError(null);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setError(`Open failed: ${message}`);
+    }
+  };
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    const registerFileOpenListeners = async () => {
+      const initialPath = await invoke<string | null>('initial_file_path');
+      if (initialPath) await loadFile(initialPath);
+      unlisten = await listen<string>('file-opened', (event) => { void loadFile(event.payload); });
+    };
+    void registerFileOpenListeners();
+    return () => unlisten?.();
+  }, []);
 
   useEffect(() => {
     window.localStorage.setItem('simplemd-theme', themeMode);
   }, [themeMode]);
 
   useEffect(() => {
-    if (cursorPosRef.current !== null && textareaRef.current) {
-      textareaRef.current.setSelectionRange(cursorPosRef.current, cursorPosRef.current);
+    if (selectionRef.current && textareaRef.current) {
+      const { start, end } = selectionRef.current;
+      textareaRef.current.setSelectionRange(start, end);
       textareaRef.current.focus();
-      cursorPosRef.current = null;
+      selectionRef.current = null;
     }
   }, [content]);
+
+  useEffect(() => {
+    if (!findOpen) return;
+    window.setTimeout(() => {
+      findInputRef.current?.focus();
+      findInputRef.current?.select();
+    }, 0);
+  }, [findOpen]);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        setFindOpen(true);
+      }
+      if (event.key === 'Escape' && findOpen) {
+        event.preventDefault();
+        setFindOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [findOpen]);
+
+  useEffect(() => {
+    if (!dirty || !filePath) return;
+    const timer = window.setTimeout(async () => {
+      try {
+        await writeTextFile(filePath, content);
+        setSavedContent(content);
+        setLastSavedAt(new Date());
+        setError(null);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        setError(`Autosave failed: ${message}`);
+      }
+    }, AUTOSAVE_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [content, filePath, dirty]);
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    const registerCloseGuard = async () => {
+      unlisten = await getCurrentWindow().onCloseRequested(async (event) => {
+        if (allowingCloseRef.current || !dirtyRef.current) return;
+        event.preventDefault();
+        const discard = await confirm('You have unsaved changes. Discard them and close SimpleMD?', {
+          title: 'Unsaved changes',
+          kind: 'warning',
+        });
+        if (discard) {
+          allowingCloseRef.current = true;
+          await getCurrentWindow().close();
+        }
+      });
+    };
+    void registerCloseGuard();
+    return () => unlisten?.();
+  }, []);
 
   const handleOpen = async () => {
     try {
@@ -137,10 +240,7 @@ function App() {
       });
       const path = typeof selected === 'string' ? selected : Array.isArray(selected) ? selected[0] : null;
       if (path) {
-        await invoke('allow_file_path', { path });
-        const text = await readTextFile(path);
-        setContent(text);
-        setFilePath(path);
+        await loadFile(path);
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -156,6 +256,8 @@ function App() {
         return;
       }
       await writeTextFile(filePath, content);
+      setSavedContent(content);
+      setLastSavedAt(new Date());
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setError(`Save failed: ${message}`);
@@ -173,6 +275,8 @@ function App() {
         await invoke('allow_file_path', { path: selected });
         await writeTextFile(selected, content);
         setFilePath(selected);
+        setSavedContent(content);
+        setLastSavedAt(new Date());
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -189,7 +293,11 @@ function App() {
     const replacement = before + (selected || 'text') + after;
     const newContent = content.substring(0, start) + replacement + content.substring(end);
     setContent(newContent);
-    cursorPosRef.current = start + before.length + (selected ? selected.length : 4);
+    const placeholderStart = start + before.length;
+    selectionRef.current = {
+      start: placeholderStart,
+      end: placeholderStart + (selected ? selected.length : 4),
+    };
   };
 
   const insertLink = () => {
@@ -202,7 +310,10 @@ function App() {
     const replacement = `[${linkText}](url)`;
     const newContent = content.substring(0, start) + replacement + content.substring(end);
     setContent(newContent);
-    cursorPosRef.current = start + replacement.indexOf('url');
+    selectionRef.current = {
+      start: start + 1,
+      end: start + 1 + linkText.length,
+    };
   };
 
   const insertList = (prefix: string) => {
@@ -215,6 +326,55 @@ function App() {
     const replacement = text.split('\n').map(line => `${prefix}${line}`).join('\n');
     const newContent = content.substring(0, start) + replacement + content.substring(end);
     setContent(newContent);
+    if (!selected) {
+      selectionRef.current = { start: start + prefix.length, end: start + replacement.length };
+    }
+  };
+
+  const findMatches = () => {
+    if (!findQuery) return [];
+    const matches: number[] = [];
+    const lowerContent = content.toLocaleLowerCase();
+    const lowerQuery = findQuery.toLocaleLowerCase();
+    let index = lowerContent.indexOf(lowerQuery);
+    while (index !== -1) {
+      matches.push(index);
+      index = lowerContent.indexOf(lowerQuery, index + lowerQuery.length);
+    }
+    return matches;
+  };
+
+  const selectMatch = (matchIndex: number) => {
+    const matches = findMatches();
+    if (!matches.length) return;
+    const normalizedIndex = (matchIndex + matches.length) % matches.length;
+    const start = matches[normalizedIndex];
+    if (start === undefined || !textareaRef.current) return;
+    setCurrentMatch(normalizedIndex);
+    textareaRef.current.focus();
+    textareaRef.current.setSelectionRange(start, start + findQuery.length);
+    setSelectedText(findQuery);
+  };
+
+  const replaceCurrent = () => {
+    const matches = findMatches();
+    if (!matches.length) return;
+    const start = matches[currentMatch] ?? matches[0];
+    if (start === undefined) return;
+    const newContent = content.substring(0, start) + replaceQuery + content.substring(start + findQuery.length);
+    setContent(newContent);
+    selectionRef.current = { start, end: start + replaceQuery.length };
+    setCurrentMatch(Math.min(currentMatch, Math.max(0, matches.length - 2)));
+  };
+
+  const replaceAll = () => {
+    if (!findQuery) return;
+    setContent(content.split(findQuery).join(replaceQuery));
+    setCurrentMatch(0);
+  };
+
+  const updateSelection = (textarea: HTMLTextAreaElement) => {
+    setSelectedText(textarea.value.substring(textarea.selectionStart, textarea.selectionEnd));
   };
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
@@ -228,7 +388,9 @@ function App() {
         await invoke('allow_file_path', { path });
         const text = await file.text();
         setContent(text);
+        setSavedContent(text);
         setFilePath(path);
+        setLastSavedAt(new Date());
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         setError(`Drop failed: ${message}`);
@@ -240,6 +402,7 @@ function App() {
     <div
       className="app"
       data-theme={themeMode}
+      style={{ '--zoom-scale': zoom / 100 } as React.CSSProperties}
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
     >
@@ -281,13 +444,42 @@ function App() {
           </button>
         </div>
       </div>
+      {findOpen && (
+        <div className="findbar" role="search" aria-label="Find and replace">
+          <input
+            ref={findInputRef}
+            value={findQuery}
+            onChange={(event) => { setFindQuery(event.target.value); setCurrentMatch(0); }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') { event.preventDefault(); selectMatch(currentMatch + (event.shiftKey ? -1 : 1)); }
+            }}
+            placeholder="Find"
+            aria-label="Find"
+          />
+          <span className="match-count">{findQuery ? `${findMatches().length ? currentMatch + 1 : 0} of ${findMatches().length}` : ''}</span>
+          <button onClick={() => selectMatch(currentMatch - 1)} title="Previous match">↑</button>
+          <button onClick={() => selectMatch(currentMatch + 1)} title="Next match">↓</button>
+          <input
+            value={replaceQuery}
+            onChange={(event) => setReplaceQuery(event.target.value)}
+            placeholder="Replace"
+            aria-label="Replace"
+          />
+          <button onClick={replaceCurrent}>Replace</button>
+          <button onClick={replaceAll}>Replace all</button>
+          <button className="find-close" onClick={() => setFindOpen(false)} aria-label="Close find and replace">×</button>
+        </div>
+      )}
       <div className="workspace">
         {(viewMode === 'edit' || viewMode === 'split') && (
           <textarea
             ref={textareaRef}
             className="editor"
             value={content}
-            onChange={(e) => setContent(e.target.value)}
+            spellCheck
+            onChange={(e) => { setContent(e.target.value); updateSelection(e.currentTarget); }}
+            onSelect={(e) => updateSelection(e.currentTarget)}
+            onKeyUp={(e) => updateSelection(e.currentTarget)}
             placeholder="Drop a markdown file here or open one..."
           />
         )}
@@ -298,7 +490,18 @@ function App() {
         )}
       </div>
       <div className="statusbar">
-        {error ? <span className="error">{error}</span> : filePath ? filePath : 'No file open'}
+        <span className={error ? 'error status-path' : 'status-path'}>
+          {error || (filePath ? `${filePath}${dirty ? ' • Unsaved changes' : ''}` : 'No file open')}
+          {!error && lastSavedAt && !dirty ? ` • Saved ${lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
+        </span>
+        <span className="status-controls">
+          <span>{selectedText ? `${selectedText.trim() ? selectedText.trim().split(/\s+/).length : 0} selected words` : `${content.trim() ? content.trim().split(/\s+/).length : 0} words`}</span>
+          <label className="zoom-control" title="Zoom">
+            <span>Zoom</span>
+            <input type="range" min="80" max="150" step="5" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} aria-label="Zoom" />
+            <span>{zoom}%</span>
+          </label>
+        </span>
       </div>
     </div>
   );
