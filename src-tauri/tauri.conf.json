@@ -11,10 +11,28 @@
   },
   "bundle": {
     "icon": [
+      "icons/icon.icns",
+      "icons/icon.ico",
       "icons/icon-32x32.png",
       "icons/icon-128x128.png",
       "icons/icon-256x256.png",
       "icons/icon-512x512.png"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["md", "markdown"],
+        "name": "Markdown document",
+        "mimeType": "text/markdown",
+        "role": "Editor",
+        "rank": "Default"
+      },
+      {
+        "ext": ["txt"],
+        "name": "Plain text document",
+        "mimeType": "text/plain",
+        "role": "Editor",
+        "rank": "Alternate"
+      }
     ]
   },
   "app": {
