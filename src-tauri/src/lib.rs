@@ -1,3 +1,4 @@
+use tauri::{Emitter, RunEvent};
 use tauri_plugin_fs::FsExt;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -5,9 +6,25 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .invoke_handler(tauri::generate_handler![allow_file_path])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .invoke_handler(tauri::generate_handler![allow_file_path, initial_file_path])
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app_handle, event| {
+            if let RunEvent::Opened { urls } = event {
+                for url in urls {
+                    if let Ok(path) = url.to_file_path() {
+                        let _ = app_handle.emit("file-opened", path.to_string_lossy().to_string());
+                    }
+                }
+            }
+        });
+}
+
+#[tauri::command]
+fn initial_file_path() -> Option<String> {
+    std::env::args()
+        .skip(1)
+        .find(|argument| !argument.starts_with('-') && std::path::Path::new(argument).is_file())
 }
 
 #[tauri::command]
