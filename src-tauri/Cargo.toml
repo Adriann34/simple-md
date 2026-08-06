@@ -1,6 +1,6 @@
 [package]
 name = "markdown-viewer-and-editor"
-version = "1.0.0"
+version = "1.0.1"
 description = "SimpleMD, a clean Markdown editor built with Tauri v2"
 authors = ["you"]
 edition = "2021"
