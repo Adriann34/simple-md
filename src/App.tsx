@@ -4,12 +4,22 @@ import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listen } from '@tauri-apps/api/event';
-import Markdown from 'react-markdown';
+import Markdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import './App.css';
 
 type ViewMode = 'edit' | 'preview' | 'split';
 type ThemeMode = 'light' | 'dark';
 const AUTOSAVE_DELAY = 5 * 60 * 1000;
+
+const markdownComponents: Components = {
+  table: ({ children }) => (
+    <div className="markdown-table-wrapper">
+      <table>{children}</table>
+    </div>
+  ),
+  input: ({ node: _node, ...props }) => <input {...props} disabled />,
+};
 
 const icons = {
   bold: (
@@ -485,7 +495,7 @@ function App() {
         )}
         {(viewMode === 'preview' || viewMode === 'split') && (
           <div className="preview">
-            <Markdown>{content}</Markdown>
+            <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{content}</Markdown>
           </div>
         )}
       </div>

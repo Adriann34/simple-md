@@ -212,6 +212,7 @@ body,
   box-shadow: var(--panel-shadow);
   min-width: 0;
   font-size: calc(16px * var(--zoom-scale, 1));
+  line-height: 1.65;
 }
 
 .findbar {
@@ -289,9 +290,8 @@ body,
 }
 
 .preview p {
-  margin: 8px 0;
+  margin: 12px 0;
   color: var(--paragraph);
-  line-height: 1.7;
 }
 
 .preview code {
@@ -303,17 +303,71 @@ body,
 }
 
 .preview pre {
+  max-width: 100%;
   background: var(--code-bg);
   padding: 14px;
   border-radius: 10px;
   overflow-x: auto;
-  margin: 12px 0;
+  margin: 16px 0;
 }
 
 .preview pre code {
   background: none;
   padding: 0;
   font-size: 13px;
+  white-space: pre;
+}
+
+.markdown-table-wrapper {
+  max-width: 100%;
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+.preview table {
+  width: 100%;
+  min-width: max-content;
+  border-spacing: 0;
+  border: 1px solid var(--quote-border);
+  border-radius: 8px;
+  border-collapse: separate;
+  overflow: hidden;
+  text-align: left;
+}
+
+.preview th,
+.preview td {
+  padding: 8px 12px;
+  border-right: 1px solid var(--quote-border);
+  border-bottom: 1px solid var(--quote-border);
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.preview th {
+  background: var(--code-bg);
+  font-weight: 600;
+}
+
+.preview tr:last-child td {
+  border-bottom: 0;
+}
+
+.preview th:last-child,
+.preview td:last-child {
+  border-right: 0;
+}
+
+.preview [align='left'] {
+  text-align: left;
+}
+
+.preview [align='center'] {
+  text-align: center;
+}
+
+.preview [align='right'] {
+  text-align: right;
 }
 
 .preview blockquote {
@@ -333,9 +387,23 @@ body,
   margin: 2px 0;
 }
 
+.preview ul.contains-task-list {
+  padding-left: 0;
+}
+
+.preview li.task-list-item {
+  list-style: none;
+}
+
+.preview li.task-list-item input[type='checkbox'] {
+  margin: 0 7px 0 0;
+  vertical-align: baseline;
+}
+
 .preview a {
   color: var(--link);
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .preview a:hover {
