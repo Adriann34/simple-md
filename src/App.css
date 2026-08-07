@@ -40,6 +40,16 @@ body,
   --heading: #151517;
   --paragraph: #2e2f32;
   --code-bg: #f1f1f3;
+  --code-border: rgba(0, 0, 0, 0.07);
+  --code-label: #74747b;
+  --syntax-comment: #85858d;
+  --syntax-string: #a34b00;
+  --syntax-number: #9b278f;
+  --syntax-keyword: #6b35b3;
+  --syntax-function: #006f8f;
+  --syntax-property: #007b70;
+  --syntax-boolean: #9b278f;
+  --syntax-operator: #64646b;
   --quote-border: #d0d0d4;
   --quote-text: #66676c;
   --link: #0066cc;
@@ -74,6 +84,16 @@ body,
   --heading: #ffffff;
   --paragraph: #e1e1e5;
   --code-bg: rgba(255, 255, 255, 0.08);
+  --code-border: rgba(255, 255, 255, 0.08);
+  --code-label: #a4a4aa;
+  --syntax-comment: #777780;
+  --syntax-string: #e6a86b;
+  --syntax-number: #f06ba8;
+  --syntax-keyword: #c792ea;
+  --syntax-function: #82d9e8;
+  --syntax-property: #42d9bd;
+  --syntax-boolean: #f06ba8;
+  --syntax-operator: #d1d1d6;
   --quote-border: #55555d;
   --quote-text: #b8b8bf;
   --link: #8ab4ff;
@@ -302,13 +322,32 @@ body,
   font-size: 13px;
 }
 
-.preview pre {
+.code-block {
   max-width: 100%;
   background: var(--code-bg);
-  padding: 14px;
   border-radius: 10px;
   overflow-x: auto;
   margin: 16px 0;
+  border: 1px solid var(--code-border);
+}
+
+.code-block-header {
+  display: flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 7px 14px 0;
+  color: var(--code-label);
+  font-family: 'SF Mono', Menlo, Monaco, 'Courier New', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.preview pre {
+  margin: 0;
+  padding: 10px 14px 14px;
+  overflow: visible;
 }
 
 .preview pre code {
@@ -317,6 +356,15 @@ body,
   font-size: 13px;
   white-space: pre;
 }
+
+.preview .token-comment { color: var(--syntax-comment); }
+.preview .token-string { color: var(--syntax-string); }
+.preview .token-number { color: var(--syntax-number); }
+.preview .token-keyword { color: var(--syntax-keyword); }
+.preview .token-function { color: var(--syntax-function); }
+.preview .token-property { color: var(--syntax-property); }
+.preview .token-boolean { color: var(--syntax-boolean); }
+.preview .token-operator { color: var(--syntax-operator); }
 
 .markdown-table-wrapper {
   max-width: 100%;

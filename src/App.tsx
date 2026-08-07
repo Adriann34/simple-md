@@ -6,6 +6,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listen } from '@tauri-apps/api/event';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { getLanguageName, highlightCode } from './codeHighlight';
 import './App.css';
 
 type ViewMode = 'edit' | 'preview' | 'split';
@@ -13,6 +14,22 @@ type ThemeMode = 'light' | 'dark';
 const AUTOSAVE_DELAY = 5 * 60 * 1000;
 
 const markdownComponents: Components = {
+  code: ({ className, children, ...props }) => {
+    const language = className?.match(/language-(\S+)/)?.[1] ?? '';
+    const source = String(children).replace(/\n$/, '');
+    return <code className={className} {...props}>{className ? highlightCode(source, language) : children}</code>;
+  },
+  pre: ({ children }) => {
+    const code = Array.isArray(children) ? children[0] : children;
+    const className = code && typeof code === 'object' && 'props' in code ? code.props.className : undefined;
+    const language = typeof className === 'string' ? className.match(/language-(\S+)/)?.[1] : undefined;
+    return (
+      <div className="code-block">
+        <div className="code-block-header"><span>{getLanguageName(language)}</span></div>
+        <pre>{children}</pre>
+      </div>
+    );
+  },
   table: ({ children }) => (
     <div className="markdown-table-wrapper">
       <table>{children}</table>
